@@ -1,0 +1,77 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["llm_serving"]
+
+[project]
+name = "llm-serving"
+version = "0.1.0"
+description = "LLM serving utilities with llama.cpp and Ollama backends"
+readme = "README.md"
+requires-python = ">=3.12"
+# No hard dependencies — all backends are optional.
+# Install extras based on which backend(s) you need:
+#   pip install "llm-serving[llamacpp]"   — in-process llama.cpp inference
+#   pip install "llm-serving[ollama]"     — Ollama backend
+#   pip install "llm-serving[server]"     — FastAPI/uvicorn proxy server
+#   pip install "llm-serving[all]"        — everything
+dependencies = []
+
+[project.optional-dependencies]
+# llama-cpp-python requires a pre-built wheel or a C++ compiler + CMake.
+# Run the auto-installer to get the correct wheel automatically:
+#   python -m llm_serving.install_llamacpp          # auto-detect CPU/CUDA
+#   python -m llm_serving.install_llamacpp --backend cuda --cuda-version 12.4
+# Or use the script directly:
+#   python scripts/install_llamacpp.py
+llamacpp = [
+    "llama-cpp-python>=0.3.0",
+]
+ollama = [
+    "ollama>=0.6.1",
+    "httpx>=0.28.1",
+]
+server = [
+    "fastapi>=0.136.1",
+    "httpx>=0.28.1",
+    "pydantic>=2.13.3",
+    "sse-starlette>=3.4.1",
+    "uvicorn[standard]>=0.46.0",
+]
+ml = [
+    "accelerate>=1.13.0",
+    "torch>=2.11.0",
+    "transformers>=5.6.2",
+]
+all = [
+    "llm-serving[llamacpp,ollama,server,ml]",
+]
+
+[project.scripts]
+llm-serving = "llm_serving.__main__:main"
+install-llamacpp = "llm_serving.install_llamacpp_cli:main"
+
+# ---------------------------------------------------------------------------
+# uv configuration — for projects using uv as their package manager.
+# uv respects [[tool.uv.index]] and resolves llama-cpp-python from the
+# CPU pre-built wheel index by default.
+# Override in your own pyproject.toml with the CUDA index for your system:
+#
+#   [[tool.uv.index]]
+#   name = "llama-cpp-python-cuda"
+#   url  = "https://abetlen.github.io/llama-cpp-python/whl/cu124"
+#   explicit = true
+#
+#   [tool.uv.sources]
+#   llama-cpp-python = { index = "llama-cpp-python-cuda" }
+# ---------------------------------------------------------------------------
+
+[[tool.uv.index]]
+name = "llama-cpp-python-cpu"
+url  = "https://abetlen.github.io/llama-cpp-python/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+llama-cpp-python = { index = "llama-cpp-python-cpu" }
